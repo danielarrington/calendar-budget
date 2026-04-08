@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calendar Budget</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-actions">
+        <div class="flyout-wrap">
+          <button id="settingsToggleButton" class="icon-fab" type="button" aria-label="Starting balance settings">⚙</button>
+          <section id="settingsFlyout" class="panel flyout-panel settings-panel" hidden>
+            <div class="section-heading">
+              <h2>Starting balance</h2>
+            </div>
+            <div class="balance-editor">
+              <div class="balance-input-row">
+                <input id="startingBalanceInput" type="number" min="0" step="0.01" placeholder="0.00">
+                <button id="saveBalanceButton" type="button">Update</button>
+              </div>
+            </div>
+          </section>
+        </div>
+        <div class="flyout-wrap">
+          <button id="entryToggleButton" class="icon-fab" type="button" aria-label="Add an entry">+</button>
+          <section id="entryFlyout" class="panel flyout-panel form-panel" hidden>
+            <div class="section-heading">
+              <h2>Add an entry</h2>
+            </div>
+            <form id="entryForm">
+              <input type="hidden" name="entryId">
+              <label>
+                <span>Type</span>
+                <select name="type" required>
+                  <option value="income">Payday</option>
+                  <option value="bill">Bill</option>
+                </select>
+              </label>
+              <label>
+                <span>Name</span>
+                <input type="text" name="title" placeholder="Rent, paycheck, internet..." required>
+              </label>
+              <div class="dual-inputs">
+                <label>
+                  <span>Amount</span>
+                  <input type="number" name="amount" min="0" step="0.01" placeholder="0.00" required>
+                </label>
+                <label>
+                  <span>Date</span>
+                  <input type="date" name="date" required>
+                </label>
+              </div>
+              <div class="dual-inputs">
+                <label>
+                  <span>Category</span>
+                  <select name="category" required>
+                    <option value="Housing">Housing</option>
+                    <option value="Utilities">Utilities</option>
+                    <option value="Insurance">Insurance</option>
+                    <option value="Debt">Debt</option>
+                    <option value="Food">Food</option>
+                    <option value="Transport">Transport</option>
+                    <option value="Health">Health</option>
+                    <option value="Income">Income</option>
+                    <option value="Savings">Savings</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Repeats</span>
+                  <select name="recurrence">
+                    <option value="none">Does not repeat</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="biweekly">Biweekly</option>
+                    <option value="monthly">Monthly</option>
+                    <option value="quarterly">Quarterly</option>
+                    <option value="yearly">Yearly</option>
+                  </select>
+                </label>
+              </div>
+              <label>
+                <span>Notes</span>
+                <input type="text" name="notes" placeholder="Optional details">
+              </label>
+              <div class="form-actions">
+                <button id="submitEntryButton" type="submit">Save to calendar</button>
+                <button id="cancelEditButton" type="button" class="secondary-button" hidden>Cancel edit</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <section class="layout-grid">
+        <section class="calendar-stack">
+          <section class="panel calendar-panel">
+            <div class="calendar-toolbar">
+              <button id="prevMonthButton" type="button" aria-label="Previous month">←</button>
+              <div class="month-picker-wrap">
+                <button id="monthPickerButton" class="month-picker-button secondary-button" type="button" aria-label="Choose month and year">
+                  <h2 id="monthLabel">Month Year</h2>
+                </button>
+                <section id="monthPickerFlyout" class="panel month-picker-panel" hidden>
+                  <div class="section-heading">
+                    <h2>Jump to month</h2>
+                  </div>
+                  <div class="dual-inputs month-picker-inputs">
+                    <label>
+                      <span>Month</span>
+                      <select id="monthSelect" name="monthSelect">
+                        <option value="0">January</option>
+                        <option value="1">February</option>
+                        <option value="2">March</option>
+                        <option value="3">April</option>
+                        <option value="4">May</option>
+                        <option value="5">June</option>
+                        <option value="6">July</option>
+                        <option value="7">August</option>
+                        <option value="8">September</option>
+                        <option value="9">October</option>
+                        <option value="10">November</option>
+                        <option value="11">December</option>
+                      </select>
+                    </label>
+                    <label>
+                      <span>Year</span>
+                      <select id="yearSelect" name="yearSelect"></select>
+                    </label>
+                  </div>
+                  <div class="form-actions">
+                    <button id="applyMonthButton" type="button">Go to month</button>
+                  </div>
+                </section>
+              </div>
+              <button id="nextMonthButton" type="button" aria-label="Next month">→</button>
+            </div>
+            <div class="calendar-weekdays" id="weekdayRow"></div>
+            <div class="calendar-grid" id="calendarGrid"></div>
+          </section>
+
+          <section class="panel agenda-panel">
+            <div class="section-heading">
+              <h2 id="agendaHeading">Selected day</h2>
+              <span id="agendaMeta">0 entries</span>
+            </div>
+            <div id="agendaList" class="agenda-list"></div>
+          </section>
+        </section>
+
+        <aside class="right-rail">
+          <section class="panel summary-panel">
+            <div class="section-heading">
+              <h2>Cash snapshot</h2>
+              <span id="selectedMonthLabel"></span>
+            </div>
+            <div class="summary-grid">
+              <article>
+                <span>Rolled into month</span>
+                <strong id="startingBalanceValue">$0.00</strong>
+              </article>
+              <article>
+                <span>Income this month</span>
+                <strong id="incomeValue">$0.00</strong>
+              </article>
+              <article>
+                <span>Bills this month</span>
+                <strong id="billsValue">$0.00</strong>
+              </article>
+              <article>
+                <span>Month-end outlook</span>
+                <strong id="outlookValue">$0.00</strong>
+              </article>
+            </div>
+          </section>
+
+          <section class="panel timeline-panel">
+            <div class="section-heading">
+              <h2>Upcoming in chronological order</h2>
+              <span>Next 45 days</span>
+            </div>
+            <div id="timelineList" class="timeline-list"></div>
+          </section>
+        </aside>
+      </section>
+    </main>
+  </div>
+
+  <template id="agendaItemTemplate">
+    <article class="entry-card">
+      <div class="entry-main">
+        <p class="entry-title"></p>
+        <div class="entry-tags">
+          <span class="entry-category"></span>
+          <span class="entry-repeat"></span>
+        </div>
+        <p class="entry-notes"></p>
+      </div>
+      <div class="entry-meta">
+        <span class="entry-type"></span>
+        <strong class="entry-amount"></strong>
+        <div class="entry-actions">
+          <button class="edit-entry-button secondary-button" type="button">Edit</button>
+          <button class="delete-entry-button" type="button">Delete</button>
+        </div>
+      </div>
+    </article>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
