@@ -1,0 +1,49 @@
+{
+  "name": "calendar-budget",
+  "version": "1.0.0",
+  "description": "Calendar-first budgeting app for Windows built with Electron.",
+  "main": "main.js",
+  "author": "OpenAI Codex",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron .",
+    "dist": "electron-builder",
+    "dist:win": "electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "com.calendarbudget.app",
+    "productName": "Calendar Budget",
+    "files": [
+      "app.js",
+      "assets/**/*",
+      "index.html",
+      "main.js",
+      "package.json",
+      "preload.js",
+      "README.md",
+      "styles.css"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "icon": "assets/icon.ico",
+    "win": {
+      "signAndEditExecutable": false,
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "devDependencies": {
+    "electron": "^37.2.0",
+    "electron-builder": "^26.0.12"
+  }
+}

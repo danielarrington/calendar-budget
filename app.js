@@ -15,7 +15,7 @@ const defaultState = {
   ]
 };
 
-let state = loadState();
+let state = structuredClone(defaultState);
 let currentMonth = new Date();
 currentMonth.setDate(1);
 let selectedDate = isoDate(new Date());
@@ -55,7 +55,9 @@ const refs = {
 
 initialize();
 
-function initialize() {
+async function initialize() {
+  state = await loadState();
+
   DAY_NAMES.forEach((day) => {
     const label = document.createElement("span");
     label.textContent = day;
@@ -208,7 +210,7 @@ function renderAgenda() {
     amount.classList.add(occurrence.type === "income" ? "income-text" : "bill-text");
 
     node.querySelector(".edit-entry-button").addEventListener("click", () => beginEditing(occurrence));
-    node.querySelector(".delete-entry-button").addEventListener("click", () => removeEntry(occurrence.id));
+    node.querySelector(".delete-entry-button").addEventListener("click", () => removeOccurrence(occurrence));
     refs.agendaList.appendChild(node);
   });
 }
@@ -279,6 +281,8 @@ function renderTimeline() {
 function handleEntrySubmit(event) {
   event.preventDefault();
   const formData = new FormData(refs.entryForm);
+  const editMode = refs.entryForm.dataset.editMode || "";
+  const sourceEntryId = refs.entryForm.dataset.sourceEntryId || "";
   const entry = {
     id: `${formData.get("entryId") || crypto.randomUUID()}`,
     type: `${formData.get("type")}`,
@@ -294,10 +298,28 @@ function handleEntrySubmit(event) {
     return;
   }
 
-  if (editingEntryId) {
+  if (editingEntryId && editMode === "series") {
     state.entries = state.entries.map((current) => current.id === editingEntryId ? entry : current);
+  } else if (editingEntryId && editMode === "occurrence") {
+    state.entries = state.entries.map((current) => {
+      if (current.id !== sourceEntryId) {
+        return current;
+      }
+      return {
+        ...current,
+        excludedDates: Array.from(new Set([...(current.excludedDates || []), entry.date])).sort()
+      };
+    });
+    state.entries.push({
+      ...entry,
+      recurrence: "none",
+      excludedDates: []
+    });
   } else {
-    state.entries.push(entry);
+    state.entries.push({
+      ...entry,
+      excludedDates: []
+    });
   }
 
   selectedDate = entry.date;
@@ -331,23 +353,48 @@ function removeEntry(entryId) {
   render();
 }
 
+function removeOccurrence(occurrence) {
+  const entry = state.entries.find((item) => item.id === occurrence.id);
+  if (!entry) {
+    return;
+  }
+
+  if (entry.recurrence === "none") {
+    removeEntry(entry.id);
+    return;
+  }
+
+  if (editingEntryId === entry.id) {
+    resetEntryForm();
+  }
+
+  entry.excludedDates = Array.from(new Set([...(entry.excludedDates || []), occurrence.date])).sort();
+  saveState();
+  render();
+}
+
 function beginEditing(occurrence) {
   const entry = state.entries.find((item) => item.id === occurrence.id);
   if (!entry) {
     return;
   }
 
-  editingEntryId = entry.id;
-  refs.entryForm.elements.entryId.value = entry.id;
+  const isSeriesEdit = entry.recurrence === "none" || occurrence.date === entry.date;
+  const nextEditId = isSeriesEdit ? entry.id : crypto.randomUUID();
+
+  editingEntryId = nextEditId;
+  refs.entryForm.elements.entryId.value = nextEditId;
   refs.entryForm.elements.type.value = entry.type;
   refs.entryForm.elements.title.value = entry.title;
   refs.entryForm.elements.amount.value = entry.amount;
   refs.entryForm.elements.date.value = occurrence.date;
   refs.entryForm.elements.category.value = entry.category;
-  refs.entryForm.elements.recurrence.value = entry.recurrence;
+  refs.entryForm.elements.recurrence.value = isSeriesEdit ? entry.recurrence : "none";
   refs.entryForm.elements.notes.value = entry.notes || "";
   refs.submitEntryButton.textContent = "Save changes";
   refs.cancelEditButton.hidden = false;
+  refs.entryForm.dataset.sourceEntryId = entry.id;
+  refs.entryForm.dataset.editMode = isSeriesEdit ? "series" : "occurrence";
   openFlyout("entry");
 }
 
@@ -357,6 +404,8 @@ function resetEntryForm() {
   setFormDefaults();
   refs.submitEntryButton.textContent = "Save to calendar";
   refs.cancelEditButton.hidden = true;
+  refs.entryForm.dataset.sourceEntryId = "";
+  refs.entryForm.dataset.editMode = "";
 }
 
 function setFormDefaults() {
@@ -421,9 +470,9 @@ function handleDocumentClick(event) {
 
 function applyMonthSelection() {
   currentMonth = new Date(Number(refs.yearSelect.value), Number(refs.monthSelect.value), 1);
+  selectedDate = isoDate(new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1));
   closeFlyouts();
-  renderSummary();
-  renderCalendar();
+  render();
 }
 
 function populateYearOptions() {
@@ -442,8 +491,8 @@ function populateYearOptions() {
 
 function shiftMonth(amount) {
   currentMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + amount, 1);
-  renderSummary();
-  renderCalendar();
+  selectedDate = isoDate(new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1));
+  render();
 }
 
 function getOccurrencesForDate(dateIso) {
@@ -472,10 +521,13 @@ function expandEntryBetween(entry, start, end) {
   }
 
   while (current <= end) {
-    occurrences.push({
-      ...entry,
-      date: isoDate(current)
-    });
+    const occurrenceDate = isoDate(current);
+    if (!(entry.excludedDates || []).includes(occurrenceDate)) {
+      occurrences.push({
+        ...entry,
+        date: occurrenceDate
+      });
+    }
     if (entry.recurrence === "none") {
       break;
     }
@@ -632,7 +684,8 @@ function createSeedEntry(type, title, amount, date, category, notes, recurrence 
     date,
     category,
     notes,
-    recurrence
+    recurrence,
+    excludedDates: []
   };
 }
 
@@ -645,7 +698,8 @@ function normalizeEntry(entry) {
     date: `${entry.date || isoDate(new Date())}`,
     category: normalizeCategory(entry.category, entry.type),
     notes: `${entry.notes || ""}`.trim(),
-    recurrence: normalizeRecurrence(entry.recurrence)
+    recurrence: normalizeRecurrence(entry.recurrence),
+    excludedDates: Array.isArray(entry.excludedDates) ? entry.excludedDates.filter((date) => typeof date === "string").sort() : []
   };
 }
 
@@ -660,7 +714,12 @@ function normalizeRecurrence(recurrence) {
   return ["none", "weekly", "biweekly", "monthly", "quarterly", "yearly"].includes(recurrence) ? recurrence : "none";
 }
 
-function loadState() {
+async function loadState() {
+  const desktopState = await loadDesktopState();
+  if (desktopState) {
+    return normalizeState(desktopState);
+  }
+
   const raw = localStorage.getItem(STORAGE_KEY);
   if (!raw) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultState));
@@ -669,11 +728,9 @@ function loadState() {
 
   try {
     const parsed = JSON.parse(raw);
-    const normalized = {
-      startingBalance: Number(parsed.startingBalance) || 0,
-      entries: Array.isArray(parsed.entries) ? parsed.entries.map(normalizeEntry).filter((entry) => entry.amount > 0) : []
-    };
+    const normalized = normalizeState(parsed);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+    await saveDesktopState(normalized);
     return normalized;
   } catch {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultState));
@@ -683,4 +740,30 @@ function loadState() {
 
 function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  saveDesktopState(state);
+}
+
+function normalizeState(rawState) {
+  return {
+    startingBalance: Number(rawState.startingBalance) || 0,
+    entries: Array.isArray(rawState.entries) ? rawState.entries.map(normalizeEntry).filter((entry) => entry.amount > 0) : []
+  };
+}
+
+async function loadDesktopState() {
+  if (!window.desktopBridge || typeof window.desktopBridge.loadState !== "function") {
+    return null;
+  }
+  try {
+    return await window.desktopBridge.loadState();
+  } catch {
+    return null;
+  }
+}
+
+function saveDesktopState(nextState) {
+  if (!window.desktopBridge || typeof window.desktopBridge.saveState !== "function") {
+    return Promise.resolve(false);
+  }
+  return window.desktopBridge.saveState(nextState).catch(() => false);
 }
