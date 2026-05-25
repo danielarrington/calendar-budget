@@ -14,14 +14,14 @@ Calendar Budget is a lightweight budgeting app for Windows built around a calend
 
 ## Run it in a browser
 
-Open [index.html](C:\Users\daniel\Documents\New project\index.html) in any modern browser on Windows.
+Open index.html in any modern browser on Windows.
 
 If you want to reset the sample data, clear the page's local storage in the browser dev tools.
 
 ## Run it as a Windows desktop app
 
 1. Install Node.js on Windows if it is not already installed.
-2. Open a terminal in [C:\Users\daniel\Documents\New project](C:\Users\daniel\Documents\New project).
+2. Open a terminal session at the root of the project.
 3. Run `npm install`.
 4. Run `npm start`.
 
