@@ -362,7 +362,7 @@ button:hover {
 .calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 8px;
+  gap: 10px 8px;
 }
 
 .calendar-weekdays {
@@ -378,17 +378,24 @@ button:hover {
 }
 
 .calendar-day {
-  min-height: 112px;
-  padding: 8px;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.025);
+  min-height: 58px;
+  padding: 4px 2px;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
   color: var(--text);
   box-shadow: none;
-  display: grid;
-  align-content: start;
-  gap: 6px;
-  text-align: left;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+}
+
+.calendar-day:hover {
+  transform: none;
+  box-shadow: none;
+  background: rgba(255, 255, 255, 0.035);
 }
 
 .agenda-panel {
@@ -405,39 +412,58 @@ button:hover {
 }
 
 .calendar-day.is-selected {
-  border-color: rgba(47, 143, 98, 0.9);
-  box-shadow: inset 0 0 0 1px rgba(47, 143, 98, 0.35);
+  box-shadow: none;
 }
 
-.calendar-day.is-today {
-  background: rgba(47, 143, 98, 0.08);
+.calendar-day.is-selected .day-number {
+  background: #1d6a4c;
+  color: #eff8f3;
+  box-shadow: 0 8px 16px rgba(20, 76, 55, 0.26);
+}
+
+.calendar-day.is-today .day-number {
+  border-color: rgba(47, 143, 98, 0.7);
+  color: #b9e2cd;
+}
+
+.calendar-day.is-selected.is-today .day-number {
+  border-color: transparent;
+  color: #eff8f3;
 }
 
 .day-number {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 50%;
   font-weight: 700;
-  font-size: 0.88rem;
+  font-size: 0.9rem;
+  line-height: 1;
 }
 
-.day-pill {
-  display: inline-flex;
+.day-indicators {
+  min-height: 5px;
+  display: flex;
   align-items: center;
-  gap: 6px;
-  width: fit-content;
-  max-width: 100%;
-  padding: 4px 8px;
+  justify-content: center;
+  gap: 4px;
+}
+
+.day-indicator {
+  width: 18px;
+  height: 4px;
   border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 700;
+  background: var(--muted);
 }
 
-.day-pill.income {
-  background: var(--income-soft);
-  color: var(--income);
+.day-indicator.income {
+  background: var(--income);
 }
 
-.day-pill.bill {
-  background: var(--bill-soft);
-  color: var(--bill);
+.day-indicator.bill {
+  background: var(--bill);
 }
 
 .agenda-list,
@@ -613,7 +639,7 @@ button:hover {
   }
 
   .app-shell {
-    padding: 16px;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
     gap: 14px;
   }
 
@@ -629,8 +655,13 @@ button:hover {
 
   .flyout-panel,
   .settings-panel {
-    width: min(100vw - 32px, 420px);
-    right: 0;
+    position: fixed;
+    top: calc(68px + env(safe-area-inset-top));
+    left: max(16px, env(safe-area-inset-left));
+    right: max(16px, env(safe-area-inset-right));
+    width: auto;
+    max-height: calc(100vh - 84px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overflow-y: auto;
   }
 
   .dual-inputs,
@@ -644,8 +675,19 @@ button:hover {
   }
 
   .calendar-day {
-    min-height: 96px;
-    padding: 8px;
+    min-height: 50px;
+    padding: 3px 0;
+  }
+
+  .day-number {
+    width: 30px;
+    height: 30px;
+    font-size: 0.86rem;
+  }
+
+  .day-indicator {
+    width: 14px;
+    height: 4px;
   }
 
   .entry-card,

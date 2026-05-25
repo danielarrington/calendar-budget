@@ -131,6 +131,7 @@ function renderCalendar() {
     const cell = document.createElement("button");
     cell.type = "button";
     cell.className = "calendar-day";
+    cell.setAttribute("aria-label", calendarDayLabel(day, entries));
     if (day.getMonth() !== currentMonth.getMonth()) {
       cell.classList.add("is-other-month");
     }
@@ -151,18 +152,19 @@ function renderCalendar() {
     number.textContent = `${day.getDate()}`;
     cell.appendChild(number);
 
-    entries.slice(0, 3).forEach((entry) => {
-      const pill = document.createElement("span");
-      pill.className = `day-pill ${entry.type}`;
-      pill.textContent = `${entry.type === "income" ? "+" : "-"} ${entry.title}`;
-      cell.appendChild(pill);
-    });
+    if (entries.length) {
+      const indicators = document.createElement("span");
+      indicators.className = "day-indicators";
 
-    if (entries.length > 3) {
-      const overflow = document.createElement("span");
-      overflow.className = "day-pill";
-      overflow.textContent = `+${entries.length - 3} more`;
-      cell.appendChild(overflow);
+      const hasIncome = entries.some((entry) => entry.type === "income");
+      const hasBills = entries.some((entry) => entry.type === "bill");
+      if (hasIncome) {
+        indicators.appendChild(createDayIndicator("income", "Has payday"));
+      }
+      if (hasBills) {
+        indicators.appendChild(createDayIndicator("bill", "Has bill"));
+      }
+      cell.appendChild(indicators);
     }
 
     refs.calendarGrid.appendChild(cell);
@@ -703,6 +705,36 @@ function createTag(text, extraClass = "") {
   tag.className = `tag-chip ${extraClass}`.trim();
   tag.textContent = text;
   return tag;
+}
+
+function createDayIndicator(type, label) {
+  const indicator = document.createElement("span");
+  indicator.className = `day-indicator ${type}`;
+  indicator.setAttribute("aria-hidden", "true");
+  indicator.title = label;
+  return indicator;
+}
+
+function calendarDayLabel(day, entries) {
+  const dateLabel = day.toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric"
+  });
+  if (!entries.length) {
+    return dateLabel;
+  }
+  const incomeCount = entries.filter((entry) => entry.type === "income").length;
+  const billCount = entries.filter((entry) => entry.type === "bill").length;
+  const parts = [];
+  if (incomeCount) {
+    parts.push(`${incomeCount} ${incomeCount === 1 ? "payday" : "paydays"}`);
+  }
+  if (billCount) {
+    parts.push(`${billCount} ${billCount === 1 ? "bill" : "bills"}`);
+  }
+  return `${dateLabel}, ${parts.join(" and ")}`;
 }
 
 function recurrenceLabel(recurrence) {
