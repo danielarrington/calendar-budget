@@ -36,7 +36,7 @@ select {
 .app-shell {
   display: grid;
   gap: 16px;
-  padding: 18px;
+  padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
   align-items: start;
 }
 
@@ -127,6 +127,23 @@ select {
 .section-heading h2 {
   margin: 0;
   font-size: 0.98rem;
+}
+
+.timeline-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.timeline-filter span {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.timeline-filter select {
+  min-width: 108px;
+  padding: 6px 8px;
+  font-size: 0.8rem;
 }
 
 .form-actions {
@@ -501,7 +518,8 @@ button:hover {
   font-size: 0.76rem;
 }
 
-.delete-entry-button {
+.delete-entry-button,
+.delete-series-button {
   margin-top: 8px;
   padding: 6px 10px;
   font-size: 0.75rem;
@@ -518,6 +536,8 @@ button:hover {
 
 .entry-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 8px;
   margin-top: 6px;
 }

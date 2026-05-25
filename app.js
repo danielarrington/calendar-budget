@@ -30,6 +30,7 @@ const refs = {
   agendaMeta: document.getElementById("agendaMeta"),
   agendaList: document.getElementById("agendaList"),
   timelineList: document.getElementById("timelineList"),
+  timelineTypeFilter: document.getElementById("timelineTypeFilter"),
   incomeValue: document.getElementById("incomeValue"),
   billsValue: document.getElementById("billsValue"),
   outlookValue: document.getElementById("outlookValue"),
@@ -74,10 +75,11 @@ async function initialize() {
   refs.applyMonthButton.addEventListener("click", applyMonthSelection);
   refs.saveBalanceButton.addEventListener("click", updateStartingBalance);
   refs.settingsToggleButton.addEventListener("click", () => toggleFlyout("settings"));
-  refs.entryToggleButton.addEventListener("click", () => toggleFlyout("entry"));
+  refs.entryToggleButton.addEventListener("click", toggleEntryFlyout);
   refs.entryForm.addEventListener("submit", handleEntrySubmit);
   refs.cancelEditButton.addEventListener("click", resetEntryForm);
   refs.entryForm.elements.type.addEventListener("change", syncCategoryForType);
+  refs.timelineTypeFilter.addEventListener("change", renderTimeline);
   document.addEventListener("click", handleDocumentClick);
 
   render();
@@ -209,8 +211,23 @@ function renderAgenda() {
     amount.textContent = `${occurrence.type === "income" ? "+" : "-"}${formatCurrency(occurrence.amount)}`;
     amount.classList.add(occurrence.type === "income" ? "income-text" : "bill-text");
 
-    node.querySelector(".edit-entry-button").addEventListener("click", () => beginEditing(occurrence));
-    node.querySelector(".delete-entry-button").addEventListener("click", () => removeOccurrence(occurrence));
+    node.querySelector(".edit-entry-button").addEventListener("click", (event) => {
+      event.stopPropagation();
+      beginEditing(occurrence);
+    });
+
+    const deleteButton = node.querySelector(".delete-entry-button");
+    deleteButton.textContent = occurrence.recurrence === "none" ? "Delete" : "Delete this";
+    deleteButton.addEventListener("click", () => removeOccurrence(occurrence));
+
+    if (occurrence.recurrence !== "none") {
+      const deleteSeriesButton = document.createElement("button");
+      deleteSeriesButton.className = "delete-series-button";
+      deleteSeriesButton.type = "button";
+      deleteSeriesButton.textContent = "Delete series";
+      deleteSeriesButton.addEventListener("click", () => removeSeries(occurrence));
+      node.querySelector(".entry-actions").appendChild(deleteSeriesButton);
+    }
     refs.agendaList.appendChild(node);
   });
 }
@@ -221,15 +238,27 @@ function renderTimeline() {
   const todayIso = isoDate(today);
   const rangeEndIso = isoDate(addDays(today, TIMELINE_DAYS));
   const upcoming = getOccurrencesBetween(todayIso, rangeEndIso).sort(compareOccurrences);
+  const typeFilter = refs.timelineTypeFilter.value;
+  const visibleUpcoming = typeFilter === "all"
+    ? upcoming
+    : upcoming.filter((entry) => entry.type === typeFilter);
 
   if (!upcoming.length) {
     refs.timelineList.appendChild(createEmptyState("Add bills and paydays to build your upcoming cash timeline."));
     return;
   }
 
+  if (!visibleUpcoming.length) {
+    refs.timelineList.appendChild(createEmptyState(`No ${typeFilter === "income" ? "paydays" : "bills"} in the next ${TIMELINE_DAYS} days.`));
+    return;
+  }
+
   let runningBalance = getBalanceBefore(todayIso);
   upcoming.forEach((entry) => {
     runningBalance += entry.type === "income" ? entry.amount : -entry.amount;
+    if (!visibleUpcoming.includes(entry)) {
+      return;
+    }
     const card = document.createElement("button");
     card.type = "button";
     card.className = "timeline-card";
@@ -373,6 +402,18 @@ function removeOccurrence(occurrence) {
   render();
 }
 
+function removeSeries(occurrence) {
+  const entry = state.entries.find((item) => item.id === occurrence.id);
+  if (!entry) {
+    return;
+  }
+  const confirmed = window.confirm(`Delete the entire "${entry.title}" series? This will remove every repeating occurrence.`);
+  if (!confirmed) {
+    return;
+  }
+  removeEntry(entry.id);
+}
+
 function beginEditing(occurrence) {
   const entry = state.entries.find((item) => item.id === occurrence.id);
   if (!entry) {
@@ -395,6 +436,7 @@ function beginEditing(occurrence) {
   refs.cancelEditButton.hidden = false;
   refs.entryForm.dataset.sourceEntryId = entry.id;
   refs.entryForm.dataset.editMode = isSeriesEdit ? "series" : "occurrence";
+  closeFlyouts();
   openFlyout("entry");
 }
 
@@ -421,6 +463,13 @@ function syncCategoryForType() {
   if (refs.entryForm.elements.type.value === "income" && currentCategory !== "Income") {
     refs.entryForm.elements.category.value = "Income";
   }
+}
+
+function toggleEntryFlyout() {
+  if (refs.entryFlyout.hidden && !editingEntryId) {
+    refs.entryForm.elements.date.value = selectedDate;
+  }
+  toggleFlyout("entry");
 }
 
 function toggleFlyout(name) {

@@ -19,9 +19,11 @@
       "assets/**/*",
       "index.html",
       "main.js",
+      "manifest.webmanifest",
       "package.json",
       "preload.js",
       "README.md",
+      "service-worker.js",
       "styles.css"
     ],
     "directories": {
